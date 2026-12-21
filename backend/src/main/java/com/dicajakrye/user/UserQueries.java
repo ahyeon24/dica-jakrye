@@ -69,6 +69,14 @@ public class UserQueries {
                 .single();
     }
 
+    /** 본인이 보는 개수: 신고로 가려진 작례도 센다 (탈퇴 안내 "올린 작례 N장이 모두 삭제돼요") */
+    public int ownPhotoCount(long userId) {
+        return jdbc.sql("SELECT count(*) FROM photo WHERE uploader_id = :id AND deleted_at IS NULL")
+                .param("id", userId)
+                .query(Integer.class)
+                .single();
+    }
+
     public long insert(String provider, String providerUserId, String nickname) {
         return jdbc.sql("""
                         INSERT INTO users (provider, provider_user_id, nickname)

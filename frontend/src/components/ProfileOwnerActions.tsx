@@ -22,10 +22,14 @@ export function ProfileOwnerActions({ nickname }: { nickname: string }) {
   }, [nickname]);
 
   if (!isMe) return null;
-  // 설정(닉네임 변경·탈퇴)은 탈퇴 기능을 만들 때 붙인다
   return (
-    <Link href="/upload" className="shrink-0 rounded-lg bg-foreground px-3 py-2 text-sm font-medium text-background">
-      작례 올리기
-    </Link>
+    <div className="flex shrink-0 items-center gap-2">
+      <Link href="/settings" className="rounded-lg border border-line px-3 py-2 text-sm font-medium">
+        설정
+      </Link>
+      <Link href="/upload" className="rounded-lg bg-foreground px-3 py-2 text-sm font-medium text-background">
+        작례 올리기
+      </Link>
+    </div>
   );
 }

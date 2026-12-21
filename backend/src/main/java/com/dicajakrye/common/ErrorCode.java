@@ -13,6 +13,7 @@ public enum ErrorCode {
     INVALID_IMAGE(HttpStatus.BAD_REQUEST, "JPEG 사진만 올릴 수 있어요. 파일이 깨졌을 수도 있어요."),
     EXIF_NOT_FOUND(HttpStatus.BAD_REQUEST, "촬영 정보가 없는 파일이에요. 카메라에서 옮긴 원본 파일을 올려 주세요."),
     IMAGE_DIMENSIONS_TOO_LARGE(HttpStatus.BAD_REQUEST, "사진 해상도가 너무 커요. (최대 4,000만 화소)"),
+    CONFIRM_REQUIRED(HttpStatus.BAD_REQUEST, "탈퇴 안내를 확인하고 체크해 주세요."),
     CANNOT_REPORT_OWN_PHOTO(HttpStatus.BAD_REQUEST, "내가 올린 작례는 신고할 수 없어요."),
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "로그인이 필요해요."),
     SIGNUP_SESSION_NOT_FOUND(HttpStatus.UNAUTHORIZED, "가입 시간이 지났어요. 다시 로그인해 주세요."),

@@ -2,6 +2,7 @@ package com.dicajakrye.user;
 
 import com.dicajakrye.common.ApiException;
 import com.dicajakrye.common.ErrorCode;
+import com.dicajakrye.notice.NoticeService;
 import com.dicajakrye.photo.PhotoFiles;
 import com.dicajakrye.storage.ImageStorage;
 import com.dicajakrye.storage.ImageStorage.Visibility;
@@ -33,14 +34,16 @@ public class WithdrawService {
     private final PhotoFiles photoFiles;
     private final ImageStorage storage;
     private final FindByIndexNameSessionRepository<? extends Session> sessions;
+    private final NoticeService notices;
 
     public WithdrawService(JdbcClient jdbc, TransactionTemplate tx, PhotoFiles photoFiles, ImageStorage storage,
-                           FindByIndexNameSessionRepository<? extends Session> sessions) {
+                           FindByIndexNameSessionRepository<? extends Session> sessions, NoticeService notices) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.photoFiles = photoFiles;
         this.storage = storage;
         this.sessions = sessions;
+        this.notices = notices;
     }
 
     private record Removed(String profileImageKey, List<PhotoFiles.Keys> photos) {
@@ -75,6 +78,7 @@ public class WithdrawService {
                     .param("prefix", WITHDRAWN_NICKNAME)
                     .param("id", userId)
                     .update();
+            notices.deleteAll(userId);
             return new Removed(profileImageKey, photos);
         });
 

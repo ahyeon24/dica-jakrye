@@ -30,6 +30,7 @@ public enum ErrorCode {
     PHOTO_NOT_FOUND(HttpStatus.NOT_FOUND, "작례를 찾을 수 없어요."),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없어요."),
     REPORT_NOT_FOUND(HttpStatus.NOT_FOUND, "처리할 신고가 없는 작례예요."),
+    PHOTO_HIDDEN_BY_REPORT(HttpStatus.UNAVAILABLE_FOR_LEGAL_REASONS, "권리 침해 신고로 임시조치된 작례예요."),
     FILE_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "20MB보다 큰 파일은 올릴 수 없어요."),
     UPLOAD_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "한 시간에 올릴 수 있는 사진 수를 넘었어요. 잠시 후 다시 올려 주세요."),
     REPORT_RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS, "오늘은 더 신고할 수 없어요. 급한 일이면 운영 메일로 알려 주세요."),

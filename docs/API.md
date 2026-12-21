@@ -164,11 +164,13 @@ GET /api/cameras/canon-ixus-30/photos?size=24&cursor=eyJ0Ijo...
   "profileImageUrl": null,
   "role": "USER",
   "provider": "KAKAO",
-  "photoCount": 37
+  "photoCount": 37,
+  "unreadNoticeCount": 1
 }
 ```
 
 - 로그인 안 했으면 `401 UNAUTHORIZED`. 프론트는 이걸로 로그인 여부를 판단한다.
+- `unreadNoticeCount`: 안 읽은 알림 수. 헤더 닉네임 옆에 표시한다.
 - `photoCount`는 본인이 보는 개수라 신고로 가려진 작례도 센다. (탈퇴 안내 "올린 작례 N장이 모두 삭제돼요"에 쓴다. 공개 프로필의 개수는 가려진 작례를 뺀다)
 
 ### `PATCH /api/me` — 닉네임 변경 · 로그인
@@ -192,6 +194,33 @@ GET /api/cameras/canon-ixus-30/photos?size=24&cursor=eyJ0Ijo...
 - R2 파일 삭제는 응답 후 비동기로 처리한다. DB 처리(작례 삭제 표시)는 응답 전에 끝낸다. 파일 삭제가 실패하면 정리 배치가 지운다. (이슈 #5)
 - 남긴 신고 기록은 지우지 않는다. 관리자 화면에서 신고자는 "탈퇴한 사용자"로 보인다.
 - 같은 소셜 계정으로 다시 가입하면 새 회원이 된다. (회원번호를 지웠으므로 예전 기록과 이어지지 않는다)
+
+### `GET /api/me/notices` — 내 알림 · 로그인
+
+신고 처리 결과 알림 (이슈 #18). 최신순 50개.
+
+```json
+{
+  "items": [
+    {
+      "id": 7,
+      "type": "PHOTO_RESTORED",
+      "message": "신고로 가려졌던 내 작례를 확인해 보니 문제가 없어 다시 공개했어요.",
+      "photoId": 1043,
+      "createdAt": "2026-12-21T10:00:00+09:00",
+      "read": false
+    }
+  ],
+  "unreadCount": 1
+}
+```
+
+- `type`과 받는 사람: ERD 3.12. 문구는 서버가 만든다. 신고자는 밝히지 않는다.
+- `photoId`는 지금도 있는 작례일 때만 준다. 삭제된 작례로 가는 링크를 만들지 않게.
+
+### `POST /api/me/notices/read` — 알림 모두 읽음 · 로그인
+
+- 설정 화면의 알림 목록을 열면 부른다. 성공: `204`
 
 ## 3. 홈
 
@@ -365,7 +394,7 @@ Commons 작례면 `uploader`가 null이고 `commons`가 채워진다. 이미지 
 - `isOriginalSize`(작례 상세·요약 공통): true면 원본 크기, false면 줄인 사진, null이면 알 수 없음. "원본 크기만" 필터에 쓰고, 화면에 따로 표시하지는 않는다.
 - 1600px보다 작은 사진은 `displayUrl`도 원래 크기 그대로다. 화면에서 늘리지 않는다.
 - 삭제됐거나 없으면 `404 PHOTO_NOT_FOUND`
-- **신고로 가려진 작례**는 올린 사람과 관리자에게만 보이고, 그 외에는 `404 PHOTO_NOT_FOUND`. 올린 사람에게는 `hiddenByReport: true`가 와서 안내를 보여준다.
+- **신고로 가려진 작례**는 올린 사람과 관리자에게만 보이고, 그 외에는 `451 PHOTO_HIDDEN_BY_REPORT`(Unavailable For Legal Reasons). 프론트는 "권리 침해 신고로 임시조치된 작례예요"를 보여 준다. 사진·올린 사람은 주지 않는다. (정보통신망법 제44조의2 제2항: 조치 사실을 이용자가 알 수 있게) 올린 사람에게는 `hiddenByReport: true`가 와서 안내를 보여준다.
 - `isMine`: 로그인한 사용자가 올린 작례면 true. 삭제 버튼 표시용
   - 프론트의 서버 렌더링은 로그인 쿠키 없이 부르므로 항상 false다. (쿠키를 넘기면 페이지를 사람마다 따로 만들어야 해서 캐시를 못 쓴다) 프론트가 브라우저에서 한 번 더 불러 확인한다.
 
@@ -634,6 +663,7 @@ Commons 작례면 `uploader`가 null이고 `commons`가 채워진다. 이미지 
 | 403 | CSRF_TOKEN_INVALID | CSRF 토큰 누락·불일치 |
 | 404 | BRAND_NOT_FOUND / CAMERA_NOT_FOUND / PHOTO_NOT_FOUND / USER_NOT_FOUND | |
 | 404 | REPORT_NOT_FOUND | 관리자 처리: 그 작례에 미처리 신고가 없음 |
+| 451 | PHOTO_HIDDEN_BY_REPORT | 신고로 임시조치된 작례 (올린 사람·관리자가 아님) |
 | 409 | NICKNAME_DUPLICATED | 닉네임 중복 |
 | 409 | ALREADY_REPORTED | 이미 신고함 |
 | 429 | REPORT_RATE_LIMITED | 하루 신고 10건 초과 |

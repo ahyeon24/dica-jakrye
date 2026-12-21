@@ -47,8 +47,10 @@ class ReportApiTest {
         assertThat(r).bodyJson().extractingPath("$.hidden").isEqualTo(true);
 
         // 다른 사람에게는 없는 작례
-        assertThat(mvc.get().uri("/api/photos/{id}", photo).exchange()).hasStatus(404);
-        assertThat(mvc.get().uri("/api/photos/{id}", photo).cookie(session(reporter)).exchange()).hasStatus(404);
+        // 다른 사람에게는 임시조치됐다는 사실만 알린다 (451)
+        assertThat(mvc.get().uri("/api/photos/{id}", photo).exchange())
+                .hasStatus(451).bodyJson().extractingPath("$.code").isEqualTo("PHOTO_HIDDEN_BY_REPORT");
+        assertThat(mvc.get().uri("/api/photos/{id}", photo).cookie(session(reporter)).exchange()).hasStatus(451);
         assertThat(mvc.get().uri("/api/cameras/canon-ixus-30/photos").exchange())
                 .bodyJson().extractingPath("$.items[?(@.id == " + photo + ")]").asArray().isEmpty();
         assertThat(cameraCount("canon-ixus-30")).isEqualTo(countBefore - 1);

@@ -5,12 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiSend, ClientApiError, ME_CHANGED } from "@/lib/client";
 import { NICKNAME_RULE, useNicknameAvailability } from "@/lib/nickname";
+import { NoticeList } from "./NoticeList";
 import type { Me } from "@/lib/types";
 
 const PROVIDER_LABEL: Record<Me["provider"], string> = { GOOGLE: "구글", KAKAO: "카카오" };
 
 /**
- * 설정 (와이어프레임 "설정", PRD F10): 닉네임 변경, 로그인 방식, 로그아웃, 약관 링크, 회원 탈퇴
+ * 설정 (와이어프레임 "설정", PRD F10): 알림, 닉네임 변경, 로그인 방식, 로그아웃, 약관 링크, 회원 탈퇴
  */
 export function Settings() {
   const router = useRouter();
@@ -45,7 +46,11 @@ export function Settings() {
 
   return (
     <div className="space-y-6">
-      <NicknameSection me={me} onChanged={setMe} />
+      <NoticeList />
+
+      <div className="border-t border-line pt-5">
+        <NicknameSection me={me} onChanged={setMe} />
+      </div>
 
       <section className="space-y-3 border-t border-line pt-5 text-sm">
         <div className="flex items-center justify-between">

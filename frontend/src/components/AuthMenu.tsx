@@ -67,6 +67,15 @@ export function AuthMenu() {
       <Link href={`/users/${encodeURIComponent(me.nickname)}`} className="font-medium hover:underline">
         {me.nickname}
       </Link>
+      {me.unreadNoticeCount > 0 && (
+        <Link
+          href="/settings#notices"
+          aria-label={`안 읽은 알림 ${me.unreadNoticeCount}개`}
+          className="rounded-full bg-red-600 px-1.5 text-xs font-semibold leading-5 text-white"
+        >
+          {me.unreadNoticeCount > 9 ? "9+" : me.unreadNoticeCount}
+        </Link>
+      )}
       <button type="button" onClick={logout} className="text-muted hover:text-foreground">
         로그아웃
       </button>

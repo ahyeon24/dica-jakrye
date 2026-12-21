@@ -3,6 +3,7 @@ package com.dicajakrye.user;
 import com.dicajakrye.common.ApiException;
 import com.dicajakrye.common.ErrorCode;
 import com.dicajakrye.common.ImageUrls;
+import com.dicajakrye.notice.NoticeService;
 import java.time.OffsetDateTime;
 import java.util.Optional;
 import org.springframework.dao.DuplicateKeyException;
@@ -14,17 +15,20 @@ public class UserService {
 
     private final UserQueries users;
     private final ImageUrls imageUrls;
+    private final NoticeService notices;
 
-    public UserService(UserQueries users, ImageUrls imageUrls) {
+    public UserService(UserQueries users, ImageUrls imageUrls, NoticeService notices) {
         this.users = users;
         this.imageUrls = imageUrls;
+        this.notices = notices;
     }
 
     /** 탈퇴했으면 빈 값 */
     @Transactional(readOnly = true)
     public Optional<MeResponse> me(long userId) {
         return users.findActive(userId).map(u -> new MeResponse(u.id(), u.nickname(),
-                imageUrls.publicUrl(u.profileImageKey()), u.role(), u.provider(), users.ownPhotoCount(u.id())));
+                imageUrls.publicUrl(u.profileImageKey()), u.role(), u.provider(), users.ownPhotoCount(u.id()),
+                notices.unreadCount(u.id())));
     }
 
     public record ProfileResponse(String nickname, String profileImageUrl, int photoCount, OffsetDateTime joinedAt,

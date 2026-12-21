@@ -106,7 +106,22 @@ export type Me = {
   role: "USER" | "ADMIN";
   provider: "GOOGLE" | "KAKAO";
   photoCount: number;
+  /** 안 읽은 알림 수 (헤더 표시) */
+  unreadNoticeCount: number;
 };
+
+/** 신고 처리 결과 등 내 알림 (API.md 2장 GET /api/me/notices) */
+export type Notice = {
+  id: number;
+  type: string;
+  message: string;
+  /** 지금도 볼 수 있는 작례일 때만 */
+  photoId: number | null;
+  createdAt: string;
+  read: boolean;
+};
+
+export type Notices = { items: Notice[]; unreadCount: number };
 
 export type SignupInfo = {
   provider: "GOOGLE" | "KAKAO";

@@ -60,11 +60,12 @@ public class PhotoService {
                 .query(DetailRow.class)
                 .optional()
                 .orElseThrow(() -> new ApiException(ErrorCode.PHOTO_NOT_FOUND));
-        // 신고로 가린 작례는 올린 사람과 관리자만 본다 (PRD F8)
+        // 신고로 가린 작례는 올린 사람과 관리자만 본다 (PRD F8).
+        // 다른 사람에게는 없는 작례(404)가 아니라 임시조치됐다는 사실을 알린다 (정보통신망법 제44조의2 제2항, 이용약관 제9조)
         if (r.hiddenAt() != null) {
             boolean owner = viewerId != null && viewerId.equals(r.uploaderId());
             if (!owner && !adminCheck.isAdmin(viewerId)) {
-                throw new ApiException(ErrorCode.PHOTO_NOT_FOUND);
+                throw new ApiException(ErrorCode.PHOTO_HIDDEN_BY_REPORT);
             }
         }
 

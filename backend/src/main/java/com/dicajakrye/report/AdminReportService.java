@@ -3,6 +3,8 @@ package com.dicajakrye.report;
 import com.dicajakrye.common.ApiException;
 import com.dicajakrye.common.ErrorCode;
 import com.dicajakrye.common.ImageUrls;
+import com.dicajakrye.notice.NoticeService;
+import com.dicajakrye.notice.NoticeService.Outcome;
 import com.dicajakrye.photo.PhotoDeleteService;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -18,6 +20,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * - 삭제: 작례 삭제 + 신고 RESOLVED/DELETED
  * - 기종 변경: 기종 바꾸고 다시 공개 + 신고 RESOLVED/CAMERA_CHANGED
  * - 기각: 다시 공개 + 신고 REJECTED
+ * 처리하면 게시자와 신고한 회원에게 알림을 남긴다 (NoticeService, 이슈 #18)
  */
 @Service
 public class AdminReportService {
@@ -28,13 +31,15 @@ public class AdminReportService {
     private final TransactionTemplate tx;
     private final PhotoDeleteService photoDeleteService;
     private final ImageUrls imageUrls;
+    private final NoticeService notices;
 
     public AdminReportService(JdbcClient jdbc, TransactionTemplate tx, PhotoDeleteService photoDeleteService,
-                              ImageUrls imageUrls) {
+                              ImageUrls imageUrls, NoticeService notices) {
         this.jdbc = jdbc;
         this.tx = tx;
         this.photoDeleteService = photoDeleteService;
         this.imageUrls = imageUrls;
+        this.notices = notices;
     }
 
     record Row(long reportId, String reason, String detail, OffsetDateTime reportedAt, String reporterNickname,
@@ -92,12 +97,16 @@ public class AdminReportService {
     public void delete(long photoId, long adminId) {
         requirePending(photoId);
         photoDeleteService.deleteAsAdmin(photoId);
-        close(photoId, adminId, "RESOLVED", "DELETED");
+        tx.executeWithoutResult(status -> {
+            notices.reportClosed(photoId, Outcome.DELETED, true);
+            close(photoId, adminId, "RESOLVED", "DELETED");
+        });
     }
 
     public void changeCamera(long photoId, String cameraSlug, long adminId) {
         tx.executeWithoutResult(status -> {
             requirePending(photoId);
+            boolean wasHidden = isHidden(photoId);
             Long cameraId = jdbc.sql("SELECT id FROM camera WHERE slug = :s")
                     .param("s", cameraSlug == null ? "" : cameraSlug)
                     .query(Long.class)
@@ -119,6 +128,7 @@ public class AdminReportService {
                     .param("cameraId", cameraId)
                     .param("photoId", photoId)
                     .update();
+            notices.reportClosed(photoId, Outcome.CAMERA_CHANGED, wasHidden);
             close(photoId, adminId, "RESOLVED", "CAMERA_CHANGED");
         });
     }
@@ -126,9 +136,11 @@ public class AdminReportService {
     public void reject(long photoId, long adminId) {
         tx.executeWithoutResult(status -> {
             requirePending(photoId);
+            boolean wasHidden = isHidden(photoId);
             jdbc.sql("UPDATE photo SET hidden_at = NULL, updated_at = now() WHERE id = :id")
                     .param("id", photoId)
                     .update();
+            notices.reportClosed(photoId, Outcome.REJECTED, wasHidden);
             close(photoId, adminId, "REJECTED", null);
         });
     }
@@ -136,7 +148,17 @@ public class AdminReportService {
     /** 신고와 관계없는 강제 삭제 (Commons 저작권자 요청 등). 남은 미처리 신고는 삭제로 닫는다 */
     public void forceDelete(long photoId, long adminId) {
         photoDeleteService.deleteAsAdmin(photoId);
-        close(photoId, adminId, "RESOLVED", "DELETED");
+        tx.executeWithoutResult(status -> {
+            notices.deletedByOperator(photoId);
+            close(photoId, adminId, "RESOLVED", "DELETED");
+        });
+    }
+
+    private boolean isHidden(long photoId) {
+        return jdbc.sql("SELECT hidden_at IS NOT NULL FROM photo WHERE id = :id")
+                .param("id", photoId)
+                .query(Boolean.class)
+                .single();
     }
 
     private void requirePending(long photoId) {

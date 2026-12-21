@@ -26,6 +26,8 @@ erDiagram
     photo ||--o{ report : reported
     users ||--o{ report : reports
     users ||--o{ terms_agreement : agrees
+    users ||--o{ notice : receives
+    photo |o--o{ notice : about
 ```
 
 > VS Code 기본 미리보기는 mermaid를 그리지 않는다. 확장 프로그램 "Markdown Preview Mermaid Support"를 설치하거나 GitHub에서 보면 그림으로 보인다.
@@ -40,6 +42,7 @@ brand 1 ── N camera 1 ── N camera_alias        (검색용 별칭)
 users 1 ── N photo
 users 1 ── N report N ── 1 photo
 users 1 ── N terms_agreement
+users 1 ── N notice                            (신고 처리 결과 알림)
 ```
 
 ## 3. 테이블
@@ -281,6 +284,26 @@ Spring Session JDBC가 쓰는 테이블. 스키마는 라이브러리가 정한 
 - 담는 값: 로그인한 회원 id, 가입 대기 정보(제공자·회원번호), 로그인 후 돌아갈 경로. 구글·카카오 토큰은 담지 않는다.
 - 로그인 안 한 방문자에게는 세션을 만들지 않는다. 만료된 세션은 라이브러리가 주기적으로 지운다.
 
+### 3.12 `notice` 회원 알림 (V6)
+
+신고 처리 결과를 게시자와 신고한 회원에게 사이트 안에서 알린다. (정보통신망법 제44조의2 제2항, 이용약관 제9조, 이슈 #18) 이메일을 받지 않으므로 알림은 화면(헤더 개수, 설정의 알림 목록)으로만 보여 준다.
+
+| 컬럼 | 타입 | 제약 | 설명 |
+|---|---|---|---|
+| id | bigint | PK | |
+| user_id | bigint | FK → users, NOT NULL | 받는 회원 |
+| type | varchar(30) | NOT NULL | 게시자용 PHOTO_DELETED / PHOTO_RESTORED / PHOTO_CAMERA_CHANGED, 신고자용 REPORT_DELETED / REPORT_REJECTED / REPORT_CAMERA_CHANGED |
+| photo_id | bigint | FK → photo | 대상 작례 |
+| camera_id | bigint | FK → camera | 기종을 바꾼 경우 새 기종 |
+| reason | varchar(20) | | 게시자 알림의 대표 신고 사유 (가장 먼저 들어온 신고) |
+| created_at | timestamptz | NOT NULL | |
+| read_at | timestamptz | | 읽은 시각. 설정의 알림 목록을 열면 모두 채운다 |
+
+- 문구는 저장하지 않고 `type`으로 서버가 만든다. 신고자가 누구인지는 게시자에게 알리지 않는다.
+- 탈퇴한 신고자에게는 만들지 않는다. 기각인데 가려진 적이 없는 작례(기종 틀림 신고 등)는 게시자에게 알릴 게 없다.
+- **90일이 지나면 지운다** (매일 새벽 `NoticeService.purgeOld`). 탈퇴하면 바로 지운다. (개인정보처리방침 2번)
+- INDEX (user_id, created_at DESC): 목록, 부분 INDEX (user_id) WHERE read_at IS NULL: 안 읽은 개수, INDEX (created_at): 오래된 알림 정리
+
 ## 4. EXIF·별칭 정규화 규칙
 
 `camera_alias.normalized`, `camera_exif_model`, `photo.exif_make/exif_model`에 같은 규칙을 쓴다.
@@ -302,10 +325,10 @@ EXIF 모델명 안에 제조사 이름이 들어 있기도 하고 없기도 해�
 | Commons 수집 | `photo` + `commons_meta` 1행씩, R2에 썸네일·보기용 저장. `commons_page_id`가 이미 있으면 건너뜀. 기종 끝날 때마다 `camera.commons_collected_at` 갱신 |
 | Commons 정리 | `last_checked_at` 갱신, Commons에서 사라진 파일은 `photo.deleted_at` 채움 + R2 파일 삭제 |
 | 신고 접수 (초상권·도용) | `report` 1행 + `photo.hidden_at` 채움 (임시조치) |
-| 신고 → 삭제 | `photo.deleted_at` 채움 + R2 파일 삭제, `report` RESOLVED / DELETED |
-| 신고 → 기각 | `report` REJECTED, `photo.hidden_at` 비움 (다시 공개) |
-| 신고 → 기종 변경 | `photo.camera_id` 변경, `report` RESOLVED / CAMERA_CHANGED |
-| 회원 탈퇴 | `users` 개인정보 지움, `deleted_at` 채움 + 그 사용자의 `photo` 전부 `deleted_at` 채움 + R2 파일 삭제 |
+| 신고 → 삭제 | `photo.deleted_at` 채움 + R2 파일 삭제, `report` RESOLVED / DELETED, 게시자·신고자 `notice` |
+| 신고 → 기각 | `report` REJECTED, `photo.hidden_at` 비움 (다시 공개), 게시자(가려졌던 경우)·신고자 `notice` |
+| 신고 → 기종 변경 | `photo.camera_id` 변경, `report` RESOLVED / CAMERA_CHANGED, 게시자·신고자 `notice` |
+| 회원 탈퇴 | `users` 개인정보 지움, `deleted_at` 채움 + 그 사용자의 `photo` 전부 `deleted_at` 채움 + R2 파일 삭제 + 그 사용자의 `notice` 삭제 |
 | 가입 | `users` 1행 + `terms_agreement` 약관 종류별 1행씩 (한 트랜잭션) |
 | 약관 개정 후 재동의 | `terms_agreement` 새 버전 행 추가 |
 | 작례 상세 조회 | `photo.view_count` +1 (5.1) |

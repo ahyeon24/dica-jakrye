@@ -28,6 +28,9 @@ async function csrfToken(): Promise<string | null> {
   return token;
 }
 
+/** 내 정보(닉네임 등)가 바뀌었을 때 window에 보내는 이벤트. 헤더(AuthMenu)가 다시 읽는다 */
+export const ME_CHANGED = "dica:me-changed";
+
 export class ClientApiError extends Error {
   constructor(
     public readonly status: number,

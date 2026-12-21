@@ -24,7 +24,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public Optional<MeResponse> me(long userId) {
         return users.findActive(userId).map(u -> new MeResponse(u.id(), u.nickname(),
-                imageUrls.publicUrl(u.profileImageKey()), u.role(), u.provider(), users.photoCount(u.id())));
+                imageUrls.publicUrl(u.profileImageKey()), u.role(), u.provider(), users.ownPhotoCount(u.id())));
     }
 
     public record ProfileResponse(String nickname, String profileImageUrl, int photoCount, OffsetDateTime joinedAt,

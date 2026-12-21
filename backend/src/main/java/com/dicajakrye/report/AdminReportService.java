@@ -55,7 +55,7 @@ public class AdminReportService {
     public List<PhotoReports> pending() {
         List<Row> rows = jdbc.sql("""
                         SELECT r.id AS report_id, r.reason, r.detail, r.created_at AS reported_at,
-                               ru.nickname AS reporter_nickname,
+                               CASE WHEN ru.deleted_at IS NULL THEN ru.nickname ELSE '탈퇴한 사용자' END AS reporter_nickname,
                                p.id AS photo_id, p.source, p.thumbnail_key, p.hidden_at,
                                c.slug AS camera_slug, c.name AS camera_name,
                                u.nickname AS uploader_nickname, m.author AS commons_author

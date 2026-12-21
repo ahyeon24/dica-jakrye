@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { apiSend } from "@/lib/client";
+import { apiSend, ME_CHANGED } from "@/lib/client";
 import type { Me } from "@/lib/types";
 
 /** 헤더 오른쪽: 로그인 안 했으면 "로그인", 했으면 닉네임과 로그아웃 */
@@ -12,6 +12,14 @@ export function AuthMenu() {
   const router = useRouter();
   // undefined = 확인 중, null = 로그인 안 함
   const [me, setMe] = useState<Me | null | undefined>(undefined);
+  // 주소가 그대로여도 닉네임을 바꾸면(설정 화면) 다시 읽는다
+  const [version, setVersion] = useState(0);
+
+  useEffect(() => {
+    const onChange = () => setVersion((v) => v + 1);
+    window.addEventListener(ME_CHANGED, onChange);
+    return () => window.removeEventListener(ME_CHANGED, onChange);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -26,7 +34,7 @@ export function AuthMenu() {
     return () => {
       cancelled = true;
     };
-  }, [pathname]);
+  }, [pathname, version]);
 
   async function logout() {
     try {

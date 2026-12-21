@@ -4,15 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiSend, ClientApiError, safeRedirect } from "@/lib/client";
+import { NICKNAME_RULE, useNicknameAvailability } from "@/lib/nickname";
 import type { Me, SignupInfo } from "@/lib/types";
 
-const NICKNAME_RULE = /^[가-힣A-Za-z0-9_]{2,20}$/;
 const TERMS_LABEL: Record<SignupInfo["terms"][number]["type"], string> = {
   TERMS_OF_SERVICE: "이용약관",
   PRIVACY_COLLECTION: "개인정보 수집·이용",
 };
-
-type Availability = { nickname: string; available: boolean };
 
 /** 소셜 로그인 후 처음 온 사람: 닉네임 + 약관 동의 → 가입 (API.md 2장) */
 export function SignupForm() {
@@ -21,7 +19,6 @@ export function SignupForm() {
   const [info, setInfo] = useState<SignupInfo | null | undefined>(undefined);
   const [nickname, setNickname] = useState("");
   const [agreed, setAgreed] = useState<Record<string, boolean>>({});
-  const [availability, setAvailability] = useState<Availability | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,23 +32,7 @@ export function SignupForm() {
   const trimmed = nickname.trim();
   const ruleOk = NICKNAME_RULE.test(trimmed);
 
-  // 입력이 멈추면 중복 확인
-  useEffect(() => {
-    if (!ruleOk) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      fetch(`/api/users/nickname-availability?nickname=${encodeURIComponent(trimmed)}`, { signal: controller.signal })
-        .then((res) => (res.ok ? (res.json() as Promise<{ available: boolean }>) : null))
-        .then((data) => {
-          if (data) setAvailability({ nickname: trimmed, available: data.available });
-        })
-        .catch(() => {});
-    }, 300);
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [trimmed, ruleOk]);
+  const checkedNow = useNicknameAvailability(trimmed);
 
   if (info === undefined) return <p className="text-sm text-muted">불러오는 중…</p>;
   if (info === null) {
@@ -65,7 +46,6 @@ export function SignupForm() {
     );
   }
 
-  const checkedNow = availability?.nickname === trimmed ? availability.available : undefined;
   const allAgreed = info.terms.every((t) => agreed[t.type]);
   const canSubmit = ruleOk && checkedNow !== false && allAgreed && !submitting;
 

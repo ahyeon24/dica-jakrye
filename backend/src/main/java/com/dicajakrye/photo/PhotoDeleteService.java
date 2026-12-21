@@ -2,10 +2,6 @@ package com.dicajakrye.photo;
 
 import com.dicajakrye.common.ApiException;
 import com.dicajakrye.common.ErrorCode;
-import com.dicajakrye.storage.ImageStorage;
-import com.dicajakrye.storage.ImageStorage.Visibility;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -19,15 +15,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class PhotoDeleteService {
 
-    private static final Logger log = LoggerFactory.getLogger(PhotoDeleteService.class);
-
     private final JdbcClient jdbc;
-    private final ImageStorage storage;
+    private final PhotoFiles files;
     private final TransactionTemplate tx;
 
-    public PhotoDeleteService(JdbcClient jdbc, ImageStorage storage, TransactionTemplate tx) {
+    public PhotoDeleteService(JdbcClient jdbc, PhotoFiles files, TransactionTemplate tx) {
         this.jdbc = jdbc;
-        this.storage = storage;
+        this.files = files;
         this.tx = tx;
     }
 
@@ -82,14 +76,6 @@ public class PhotoDeleteService {
     }
 
     private void deleteFiles(Target t) {
-        try {
-            storage.delete(Visibility.PUBLIC, t.displayKey());
-            storage.delete(Visibility.PUBLIC, t.thumbnailKey());
-            if (t.originalKey() != null) {
-                storage.delete(Visibility.PRIVATE, t.originalKey());
-            }
-        } catch (RuntimeException e) {
-            log.warn("작례 {} 파일 삭제 실패 (정리 배치가 지움): {}", t.id(), e.toString());
-        }
+        files.delete(new PhotoFiles.Keys(t.id(), t.displayKey(), t.thumbnailKey(), t.originalKey()));
     }
 }

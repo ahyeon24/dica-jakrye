@@ -50,14 +50,16 @@ public class AuthController {
         return new SignupInfo(pending.provider(), terms.current(), AuthSession.redirect(request));
     }
 
-    public record SignupRequest(String nickname, List<AgreedTerms> agreedTerms) {
+    /** ageConfirmed: 만 14세 이상인지 본인 확인 (개인정보 보호법 제22조의2, 이용약관 제4조). 생년월일은 받지 않는다 */
+    public record SignupRequest(String nickname, List<AgreedTerms> agreedTerms, Boolean ageConfirmed) {
     }
 
     @PostMapping("/api/auth/signup")
     public ResponseEntity<MeResponse> signup(@RequestBody SignupRequest body, HttpServletRequest request,
                                              HttpServletResponse response) {
         PendingSignup pending = requirePending(request);
-        long userId = signupService.signup(pending, body.nickname(), body.agreedTerms());
+        long userId = signupService.signup(pending, body.nickname(), body.agreedTerms(),
+                Boolean.TRUE.equals(body.ageConfirmed()));
 
         // 로그인 상태가 바뀌므로 세션 id를 새로 발급한다 (세션 고정 공격 방지)
         request.changeSessionId();

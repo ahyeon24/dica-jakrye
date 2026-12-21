@@ -26,7 +26,7 @@
   - 세션을 서버 메모리가 아니라 **DB에 저장**하므로, 재배포해도 로그인이 풀리지 않고 서버를 여러 대로 늘려도 모든 서버가 같은 세션을 본다. (ARCHITECTURE.md 3.9)
   - 사용자가 아주 많아져 요청마다 DB에서 세션을 읽는 게 부담이 되면, 세션 저장소를 Redis로 옮긴다. 코드는 거의 그대로 두고 설정만 바꾸면 된다.
 - 쿠키 설정: `HttpOnly`, `Secure`, `SameSite=Lax`, `Domain=.{도메인}`
-- 세션 만료: 마지막 요청 후 30일
+- 세션 만료: 로그인 후 최대 30일. 쿠키(`Max-Age` 30일)는 로그인할 때 한 번 만들어지고, 서버 세션은 30일 동안 요청이 없으면 끝난다. 쿠키 속성은 `SessionCookieTest`로 확인한다 (MockMvc에는 쿠키 설정이 적용되지 않음)
 
 ### 1.3 CSRF
 
@@ -129,14 +129,18 @@ GET /api/cameras/canon-ixus-30/photos?size=24&cursor=eyJ0Ijo...
   "agreedTerms": [
     { "type": "TERMS_OF_SERVICE", "version": "2026-11-01" },
     { "type": "PRIVACY_COLLECTION", "version": "2026-11-01" }
-  ]
+  ],
+  "ageConfirmed": true
 }
 ```
+
+- `ageConfirmed`: 만 14세 이상이라고 본인이 확인함. 만 14세 미만은 법정대리인 동의가 필요해서(개인정보 보호법 제22조의2) 받지 않는다. 생년월일은 받지 않는다.
 
 - 성공: `201`, 내 정보(`GET /api/me`와 같은 형식) 반환, 로그인 상태가 된다.
 - 서버는 `users` 1행과 `terms_agreement`를 약관 종류별로 1행씩 한 트랜잭션으로 저장한다. (ERD.md 3.10)
 - 실패:
   - `400 TERMS_NOT_AGREED`: 필수 약관 중 빠진 게 있음
+  - `400 AGE_NOT_CONFIRMED`: 만 14세 이상 확인이 없음
   - `400 TERMS_VERSION_MISMATCH`: 그사이 약관이 바뀜. 화면을 새로고침하게 한다.
   - `409 NICKNAME_DUPLICATED`
   - `400 INVALID_NICKNAME`: 2~20자, 한글·영문·숫자·밑줄만
@@ -615,6 +619,7 @@ Commons 작례면 `uploader`가 null이고 `commons`가 채워진다. 이미지 
 | 400 | INVALID_REQUEST | 형식이 잘못된 요청 (공통) |
 | 400 | INVALID_NICKNAME | 닉네임 규칙 위반 |
 | 400 | TERMS_NOT_AGREED | 약관 미동의 |
+| 400 | AGE_NOT_CONFIRMED | 만 14세 이상 확인 누락 |
 | 400 | TERMS_VERSION_MISMATCH | 약관 버전이 바뀜 |
 | 400 | CONFIRM_REQUIRED | 탈퇴 확인 누락 |
 | 400 | UPLOAD_POLICY_NOT_AGREED | 업로드 동의 누락 |

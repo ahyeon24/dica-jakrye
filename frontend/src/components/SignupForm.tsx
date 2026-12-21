@@ -19,6 +19,8 @@ export function SignupForm() {
   const [info, setInfo] = useState<SignupInfo | null | undefined>(undefined);
   const [nickname, setNickname] = useState("");
   const [agreed, setAgreed] = useState<Record<string, boolean>>({});
+  // 만 14세 이상 확인 (이용약관 제4조). 생년월일은 받지 않는다
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -46,7 +48,8 @@ export function SignupForm() {
     );
   }
 
-  const allAgreed = info.terms.every((t) => agreed[t.type]);
+  const termsAgreed = info.terms.every((t) => agreed[t.type]);
+  const allAgreed = termsAgreed && ageConfirmed;
   const canSubmit = ruleOk && checkedNow !== false && allAgreed && !submitting;
 
   async function submit(e: React.FormEvent) {
@@ -58,6 +61,7 @@ export function SignupForm() {
       await apiSend<Me>("POST", "/api/auth/signup", {
         nickname: trimmed,
         agreedTerms: info.terms.map((t) => ({ type: t.type, version: t.version })),
+        ageConfirmed,
       });
       router.replace(safeRedirect(info.redirect));
       router.refresh();
@@ -103,9 +107,16 @@ export function SignupForm() {
           <input
             type="checkbox"
             checked={allAgreed}
-            onChange={(e) => setAgreed(Object.fromEntries(info.terms.map((t) => [t.type, e.target.checked])))}
+            onChange={(e) => {
+              setAgreed(Object.fromEntries(info.terms.map((t) => [t.type, e.target.checked])));
+              setAgeConfirmed(e.target.checked);
+            }}
           />
           모두 동의
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={ageConfirmed} onChange={(e) => setAgeConfirmed(e.target.checked)} />
+          <span>(필수) 만 14세 이상이에요</span>
         </label>
         {info.terms.map((t) => (
           <label key={t.type} className="flex items-center gap-2 text-sm">

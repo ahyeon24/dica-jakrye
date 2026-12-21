@@ -8,6 +8,7 @@ public enum ErrorCode {
     INVALID_REQUEST(HttpStatus.BAD_REQUEST, "요청 형식이 올바르지 않아요."),
     INVALID_NICKNAME(HttpStatus.BAD_REQUEST, "닉네임은 2~20자의 한글·영문·숫자·밑줄만 쓸 수 있어요."),
     TERMS_NOT_AGREED(HttpStatus.BAD_REQUEST, "필수 약관에 모두 동의해 주세요."),
+    AGE_NOT_CONFIRMED(HttpStatus.BAD_REQUEST, "만 14세 이상만 가입할 수 있어요."),
     TERMS_VERSION_MISMATCH(HttpStatus.BAD_REQUEST, "약관이 바뀌었어요. 화면을 새로고침해 주세요."),
     UPLOAD_POLICY_NOT_AGREED(HttpStatus.BAD_REQUEST, "직접 찍은 사진인지 확인하고 체크해 주세요."),
     INVALID_IMAGE(HttpStatus.BAD_REQUEST, "JPEG 사진만 올릴 수 있어요. 파일이 깨졌을 수도 있어요."),

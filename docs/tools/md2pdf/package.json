@@ -1,0 +1,8 @@
+{
+  "name": "md2pdf",
+  "private": true,
+  "description": "docs/*.md를 docs/pdf/*.pdf로 만든다. 사용법은 make.sh",
+  "dependencies": {
+    "marked": "12.0.2"
+  }
+}

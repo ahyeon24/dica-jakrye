@@ -29,11 +29,15 @@ public class SignupService {
 
     /** @return 회원 id. 같은 소셜 계정으로 이미 가입돼 있으면(두 번 누름 등) 그 회원 id */
     @Transactional
-    public long signup(PendingSignup pending, String nickname, List<AgreedTerms> agreed) {
+    public long signup(PendingSignup pending, String nickname, List<AgreedTerms> agreed, boolean ageConfirmed) {
         if (!Nickname.isValid(nickname)) {
             throw new ApiException(ErrorCode.INVALID_NICKNAME);
         }
         checkTerms(agreed);
+        // 만 14세 미만은 법정대리인 동의가 필요하므로 받지 않는다 (개인정보 보호법 제22조의2)
+        if (!ageConfirmed) {
+            throw new ApiException(ErrorCode.AGE_NOT_CONFIRMED);
+        }
 
         var existing = users.findActiveByProvider(pending.provider(), pending.providerUserId());
         if (existing.isPresent()) {

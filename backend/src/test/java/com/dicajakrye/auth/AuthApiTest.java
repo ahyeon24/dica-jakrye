@@ -46,7 +46,7 @@ class AuthApiTest {
     static final String SIGNUP_BODY = """
             {"nickname": "%s", "agreedTerms": [
               {"type": "TERMS_OF_SERVICE", "version": "2026-11-01"},
-              {"type": "PRIVACY_COLLECTION", "version": "2026-11-01"}]}
+              {"type": "PRIVACY_COLLECTION", "version": "2026-11-01"}], "ageConfirmed": true}
             """;
 
     @Autowired
@@ -194,7 +194,7 @@ class AuthApiTest {
         }
 
         @Test
-        void 약관이_빠지거나_버전이_다르거나_닉네임이_규칙에_안_맞으면_400() {
+        void 약관이_빠지거나_버전이_다르거나_만14세_확인이_없거나_닉네임이_규칙에_안_맞으면_400() {
             Cookie pending = pendingSession("GOOGLE", "g-1", null);
 
             assertThat(signup(pending, """
@@ -202,6 +202,10 @@ class AuthApiTest {
                     """)).bodyJson().extractingPath("$.code").isEqualTo("TERMS_NOT_AGREED");
             assertThat(signup(pending, SIGNUP_BODY.formatted("디카러버").replace("2026-11-01", "2025-01-01")))
                     .bodyJson().extractingPath("$.code").isEqualTo("TERMS_VERSION_MISMATCH");
+            assertThat(signup(pending, SIGNUP_BODY.formatted("디카러버").replace("\"ageConfirmed\": true", "\"ageConfirmed\": false")))
+                    .bodyJson().extractingPath("$.code").isEqualTo("AGE_NOT_CONFIRMED");
+            assertThat(signup(pending, SIGNUP_BODY.formatted("디카러버").replace(", \"ageConfirmed\": true", "")))
+                    .bodyJson().extractingPath("$.code").isEqualTo("AGE_NOT_CONFIRMED");
             assertThat(signup(pending, SIGNUP_BODY.formatted("a")))
                     .bodyJson().extractingPath("$.code").isEqualTo("INVALID_NICKNAME");
             assertThat(signup(pending, SIGNUP_BODY.formatted("<script>")))

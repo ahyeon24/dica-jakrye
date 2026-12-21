@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { apiSend, ClientApiError, ME_CHANGED } from "@/lib/client";
@@ -9,8 +10,7 @@ import type { Me } from "@/lib/types";
 const PROVIDER_LABEL: Record<Me["provider"], string> = { GOOGLE: "구글", KAKAO: "카카오" };
 
 /**
- * 설정 (와이어프레임 "설정", PRD F10): 닉네임 변경, 로그인 방식, 로그아웃, 회원 탈퇴
- * 약관·개인정보처리방침 링크는 그 페이지를 만들 때 붙인다 (이슈 #2)
+ * 설정 (와이어프레임 "설정", PRD F10): 닉네임 변경, 로그인 방식, 로그아웃, 약관 링크, 회원 탈퇴
  */
 export function Settings() {
   const router = useRouter();
@@ -55,6 +55,15 @@ export function Settings() {
         <button type="button" onClick={logout} className="w-full rounded-lg border border-line py-2.5 font-medium">
           로그아웃
         </button>
+      </section>
+
+      <section className="flex gap-4 border-t border-line pt-5 text-sm">
+        <Link href="/privacy" className="font-semibold hover:underline">
+          개인정보처리방침
+        </Link>
+        <Link href="/terms" className="text-muted hover:underline">
+          이용약관
+        </Link>
       </section>
 
       <WithdrawSection photoCount={me.photoCount} />

@@ -64,6 +64,7 @@ server:
     session:
       timeout: 30d       # 마지막 요청 후 30일 (API.md 1.2). 세션은 DB(spring_session)에 저장
       cookie:
+        max-age: 30d     # 쿠키도 30일. 없으면 브라우저를 닫을 때 로그인이 풀린다 (개인정보처리방침 7번)
         http-only: true
         same-site: lax
         secure: false    # 운영(prod)에서 true
